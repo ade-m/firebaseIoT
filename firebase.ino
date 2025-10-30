@@ -19,11 +19,18 @@
 
 #include "secrets.h"
 #include <Firebase.h>
+#include "DHT.h"
+
 
 #define ledR 21
 #define ledG 23
 #define ledY 22
+
+#define DHTPIN 14       // Pin D14 pada ESP32
+#define DHTTYPE DHT11   // Tipe sensor
+
 /* Use the following instance for Test Mode (No Authentication) */
+DHT dht(DHTPIN, DHTTYPE);
 Firebase fb(REFERENCE_URL);
 
 /* Use the following instance for Locked Mode (With Authentication) */
@@ -86,6 +93,7 @@ void setup() {
     */
     
    
+    dht.begin();  // ← Tambahkan ini
 
     pinMode(ledR, OUTPUT);
     digitalWrite(ledR, LOW);
@@ -130,5 +138,30 @@ void loop() {
     }else{
       digitalWrite(ledY, LOW);
     }
+
+     // Baca suhu dan kelembapan
+  float humidity = dht.readHumidity();
+  float temperature = dht.readTemperature();
+
+  // Cek apakah pembacaan berhasil
+  if (isnan(humidity) || isnan(temperature)) {
+    Serial.println("Gagal membaca dari sensor DHT11!");
+    return;
+  }
+  // Tampilkan hasil
+  Serial.print("Kelembapan: ");
+  Serial.print(humidity);
+  Serial.print(" %\t");
+  Serial.print("Suhu: ");
+  Serial.print(temperature);
+  Serial.println(" °C");
+
+    responseCode = fb.setFloat("lalulintas/suhu", temperature);
+    Serial.print("Set Float - Response Code: ");
+    Serial.println(responseCode);
+
+    responseCode = fb.setFloat("lalulintas/kelembapan", humidity);
+    Serial.print("Set Float - Response Code: ");
+    Serial.println(responseCode);
 
 }
